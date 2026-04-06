@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Sky Full of Memories</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Poppins:wght@400;600&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+            font-family: 'Poppins', sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #start-screen {
+            position: absolute;
+            z-index: 100;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+
+        .btn {
+            padding: 15px 35px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: white;
+            background-color: #FF6B6B;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+            transition: transform 0.2s;
+            margin-top: 15px;
+        }
+        .btn:hover { transform: scale(1.05); }
+
+        #sky-scene {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .balloon-group {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        .balloon-group:hover { transform: scale(1.1); z-index: 50 !important; }
+
+        .balloon {
+            width: 60px;
+            height: 75px;
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            position: relative;
+            box-shadow: inset -10px -10px 15px rgba(0,0,0,0.1);
+        }
+        .balloon::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-bottom: 10px solid inherit;
+        }
+        .string {
+            width: 2px;
+            height: 50px;
+            background: rgba(255,255,255,0.8);
+        }
+
+        .polaroid {
+            width: 70px;
+            height: 80px;
+            background: white;
+            padding: 5px 5px 15px 5px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            font-family: 'Caveat', cursive;
+            font-size: 1.1rem;
+            color: #333;
+            position: relative;
+        }
+        
+        .photo-area {
+            width: 100%;
+            height: 55px;
+            background-color: #ddd;
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        @keyframes floatAnim {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-25px); }
+        }
+
+        #quiz-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            width: 85%;
+            max-width: 350px;
+        }
+        input[type="text"] {
+            width: 90%;
+            padding: 12px;
+            margin: 15px 0;
+            border: 2px solid #FF6B6B;
+            border-radius: 10px;
+            font-size: 1rem;
+            text-align: center;
+            outline: none;
+        }
+        #error-msg { color: red; font-size: 0.9rem; display: none; margin-bottom: 10px; }
+        .close-btn { background: #aaa; margin-top: 10px; }
+
+        #final-screen {
+            display: none;
+            position: absolute;
+            z-index: 50;
+            text-align: center;
+            color: #d81b60;
+        }
+        #final-screen h1 { font-size: 4rem; margin: 0; font-family: 'Caveat', cursive; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+        #final-screen p { font-size: 1.5rem; font-weight: 600; color: #ad1457; }
+        
+        .solved-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 35px;
+            color: #4CAF50;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bdaySong" src="Perfect-(Mr-Jat.in).mp3" loop></audio>
+
+    <div id="start-screen">
+        <h2>A Sky Full of Memories 🎈</h2>
+        <p>Unlock every photo to reveal your surprise.</p>
+        <button class="btn" onclick="startExperience()">Pop the balloons!</button>
+    </div>
+
+    <div id="sky-scene"></div>
+
+    <div id="quiz-modal">
+        <div class="modal-content">
+            <h2 id="modal-title">Memory</h2>
+            <p id="modal-question">Question</p>
+            <input type="text" id="modal-answer" placeholder="Type your answer...">
+            <div id="error-msg">Hmm, that's not quite right. Try again!</div>
+            <button class="btn" onclick="checkAnswer()">Unlock</button><br>
+            <button class="btn close-btn" onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+
+    <div id="final-screen">
+        <h1>Happy Birthday, Guddo! ❤️</h1>
+        <p>You are my favorite memory.</p>
+    </div>
+
+    <script>
+        // ==========================================
+        // 🛠️ CUSTOMIZE YOUR MEMORIES HERE 🛠️
+        // You can add as many as you want by copying the format!
+        // ==========================================
+        const memories = [
+            {
+                id: 0, color: '#FF6B6B', label: "Memory 1", 
+                image: "Snapchat-928346485.jpg", // Put a filename here like "photo1.jpg" if you have one
+                question: "What month did we first meet and kiss for the first time (hint - cafe)?", answer: "August and bookmark"
+            },
+            {
+                id: 1, color: '#9B5DE5', label: "Memory 2", 
+                image: "RON01464.JPG", 
+                question: "What is my favorite nickname for you?", answer: "guddo"
+            },
+            {
+                id: 2, color: '#00BBF9', label: "Memory 3", 
+                image: "Snapchat-2103168446.jpg",   
+                question: "Where did we go for our first date and what is the name of cafe?", answer: "cafe and 20-20"
+            },
+            {
+                id: 3, color: '#F15BB5', label: "Memory 4", 
+                image: "IMG20250115230436.jpg                                                                                       ", 
+                question: "What is my favorite color on you?", answer: "black"
+            },
+            {
+                id: 4, color: '#FEE440', label: "Memory 5", 
+                image: "PDS_9683.jpeg", 
+                question: "Who said 'I love you' first?", answer: "kiddo"
+            },
+            {
+                id: 5, color: '#00F5D4', label: "Memory 6", 
+                image: "PDS_9451.JPG", 
+                question: "What is your favorite food we eat together  ?", answer: "idli"
+            }
+
+            
+        ];
+        // ==========================================
+
+        let currentQuizId = null;
+        let solvedCount = 0;
+
+        function startExperience() {
+            document.getElementById('bdaySong').play().catch(e => console.log(e));
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('sky-scene').style.display = 'block';
+            renderBalloons();
+        }
+
+        function renderBalloons() {
+            const sky = document.getElementById('sky-scene');
+            sky.innerHTML = ''; 
+
+            memories.forEach((mem, index) => {
+                const isSolved = mem.solved;
+                const group = document.createElement('div');
+                
+                // Randomize position across the screen so they don't overlap too much
+                const randomLeft = 10 + (Math.random() * 80); // Between 10% and 90%
+                const randomTop = 10 + (Math.random() * 70);  // Between 10% and 80%
+                
+                // Randomize animation speed and delay so they look natural
+                const floatSpeed = 3 + Math.random() * 3; 
+                const animDelay = Math.random() * 2;
+                
+                // Random tilt for the polaroid
+                const tilt = Math.random() * 20 - 10;
+
+                group.className = `balloon-group`;
+                group.style.left = `${randomLeft}%`;
+                group.style.top = `${randomTop}%`;
+                group.style.animation = `floatAnim ${floatSpeed}s ease-in-out infinite ${animDelay}s`;
+                group.style.zIndex = Math.floor(randomTop); // Lower balloons appear in front
+
+                if (!isSolved) {
+                    group.onclick = () => openModal(mem.id);
+                }
+
+                // Check if they provided a real image or if we should use the camera emoji
+                const photoStyle = mem.image !== "" ? `background-image: url('${mem.image}');` : "";
+                const photoContent = mem.image !== "" ? "" : "📷";
+
+                group.innerHTML = `
+                    <div class="balloon" style="background-color: ${mem.color}; border-bottom-color: ${mem.color}"></div>
+                    <div class="string"></div>
+                    <div class="polaroid" style="transform: rotate(${tilt}deg)">
+                        <div class="photo-area" style="${photoStyle}">
+                            ${isSolved ? '<div class="solved-overlay">✔️</div>' : photoContent}
+                        </div>
+                        <div style="margin-top: 5px; font-weight: bold;">${mem.label}</div>
+                    </div>
+                `;
+                sky.appendChild(group);
+            });
+        }
+
+        function openModal(id) {
+            currentQuizId = id;
+            const mem = memories[id];
+            
+            document.getElementById('modal-title').innerText = `Unlock ${mem.label}`;
+            document.getElementById('modal-question').innerText = mem.question;
+            document.getElementById('modal-answer').value = ''; 
+            document.getElementById('error-msg').style.display = 'none';
+            
+            document.getElementById('quiz-modal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('quiz-modal').style.display = 'none';
+        }
+
+        function checkAnswer() {
+            const userInput = document.getElementById('modal-answer').value.toLowerCase().trim();
+            const correctAnswer = memories[currentQuizId].answer.toLowerCase();
+
+            if (userInput.includes(correctAnswer)) {
+                memories[currentQuizId].solved = true;
+                solvedCount++;
+                closeModal();
+                renderBalloons(); 
+
+                if (solvedCount === memories.length) {
+                    setTimeout(triggerFinale, 1000);
+                }
+            } else {
+                document.getElementById('error-msg').style.display = 'block';
+            }
+        }
+
+        function triggerFinale() {
+            const sky = document.getElementById('sky-scene');
+            sky.style.opacity = '0';
+            sky.style.transition = 'opacity 2s';
+            
+            setTimeout(() => {
+                sky.style.display = 'none';
+                const finalScreen = document.getElementById('final-screen');
+                finalScreen.style.display = 'block';
+                finalScreen.style.top = '50%';
+                finalScreen.style.left = '50%';
+                finalScreen.style.transform = 'translate(-50%, -50%)';
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
